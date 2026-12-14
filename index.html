@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show me tell me revision</title>
+<meta name="claude:search" content="A daily revision trainer for the UK car driving test show me tell me vehicle safety questions. You work through a short daily session of spaced-repetition flashcards and a multiple-choice quiz, try a mock examiner round, and track streaks and mastered cards. Bold road-sign blue with a red learner-plate accent, like a flashcard app or Leitner box system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0c1424);--card:light-dark(#fff,#15203a);--ink:light-dark(#0d1b2e,#e9eef7);--mute:light-dark(#566176,#9aa7bd);--blue:#0b4ea2;--blue2:light-dark(#e3ecf8,#1c2d50);--red:#d4202c;--ok:#1d7a46;--line:light-dark(#d9e0ea,#26345a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:900;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 16px;font-weight:600}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;padding:22px 0 0}
+.top{display:flex;gap:16px;align-items:center}
+.lp{flex:none;width:58px;height:58px;background:#fff;border-radius:8px;display:grid;place-items:center;color:var(--red);font:900 44px/1 Overpass,sans-serif;padding-top:6px;box-shadow:0 0 0 3px #fff inset,0 0 0 1px #0002}
+header h1{font-size:clamp(32px,6vw,46px)}
+header p{margin:4px 0 0;opacity:.85;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 0}
+.stat{background:#ffffff1c;border-radius:12px;padding:10px 14px}
+.stat b{display:block;font-size:30px;font-weight:900;line-height:1.1}
+.stat span{font-size:13px;opacity:.85}
+.stat input{font:600 14px Overpass,sans-serif;background:transparent;color:#fff;border:0;border-bottom:1px solid #fff8;padding:2px 0;width:100%;color-scheme:dark}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto;position:relative;scrollbar-width:none}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;font-weight:800;border-radius:10px 10px 0 0;opacity:.8}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top"><div class="lp" aria-hidden="true">L</div><div><h1>Show me, tell me</h1><p>Car driving test vehicle safety questions · 10–15 minutes a day</p></div></div>
+  <div class="stats">
+   <div class="stat"><b id="sDays">–</b><span>days to test</span><input type="date" id="tDate" aria-label="Test date"></div>
+   <div class="stat"><b id="sStreak">0</b><span>day streak</span></div>
+   <div class="stat"><b id="sMast">0/21</b><span>cards mastered</span></div>
+  </div>
+  <nav id="nav">
+   <a href="#today">Today</a><a href="#cards">Cards</a><a href="#quiz">Quiz</a><a href="#mock">Mock</a><a href="#progress">My growth</a><a href="#day">Test day</a>
+  </nav>
+ </div>
+</header>
+
+<style>
+main.wrap{padding:22px 16px 40px}
+.steps{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.steps span{font-size:14px;font-weight:800;padding:6px 12px;border-radius:99px;background:var(--blue2);color:var(--mute)}
+.steps span.on{background:var(--blue);color:#fff}
+.steps span.done{color:var(--ok)}
+.fc,.qz,.panel{background:var(--card);border-radius:18px;padding:clamp(18px,4vw,32px);box-shadow:0 1px 0 var(--line),0 10px 30px #0b1b3a14;border-top:8px solid var(--blue)}
+.fc.show{border-top-color:var(--red)}
+.meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.chip{background:var(--blue);color:#fff;font-weight:800;padding:3px 10px;border-radius:6px}
+.show .chip{background:var(--red)}
+.meta .n{margin-left:auto;font-weight:800}
+.q{font-size:clamp(20px,3.4vw,26px);font-weight:800;line-height:1.25;margin:16px 0}
+.hint{color:var(--mute);margin:0 0 16px}
+.big{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:800;width:100%;font-size:18px;min-height:54px}
+.ans{background:var(--blue2);border-radius:12px;padding:14px 18px;margin-bottom:16px}
+.ans h4{margin:0 0 6px;font-size:14px;color:var(--mute)}
+.ans ul{margin:0;padding-left:20px}.ans li{margin:4px 0}
+.tip{margin:10px 0 0;font-size:15px;border-left:4px solid var(--red);padding-left:10px}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rate .miss{border-color:var(--red);color:var(--red)}
+.rate .got{background:var(--ok);border-color:var(--ok);color:#fff}
+.lvl{display:flex;gap:4px;margin-top:16px;align-items:center;font-size:13px;color:var(--mute)}
+.lvl i{width:22px;height:6px;border-radius:3px;background:var(--line)}.lvl i.f{background:var(--ok)}
+.opts{display:grid;gap:8px;margin-bottom:14px}
+.opts button{text-align:left;padding:12px 16px}
+.opts .right{background:var(--ok);border-color:var(--ok);color:#fff}
+.opts .wrong{border-color:var(--red);color:var(--red)}
+.opts .dim{opacity:.55}
+.ex{background:var(--blue2);border-radius:12px;padding:12px 16px;margin:0 0 14px}
+.done h2{font-size:clamp(28px,5vw,40px);margin-bottom:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.filters button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.acts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}.acts .big:only-child{grid-column:1/-1}
+.hb{border-color:var(--blue);color:var(--blue);font-weight:800;min-height:54px}
+.hbox{background:light-dark(#fff6d6,#3a3214);border-left:5px solid #e0a800;border-radius:10px;padding:10px 14px;margin:0 0 14px}.hbox b{display:block;font-size:13px;color:var(--mute)}
+.hn{font-size:14px;color:var(--mute);margin:10px 0 0}
+.nudge{display:block;background:light-dark(#fff3c4,#3a3214);color:light-dark(#4a3800,#ffe9a3);border-radius:10px;padding:12px 16px;margin:0 0 14px;text-decoration:none;font-size:15px}.nudge b{text-decoration:underline}
+.meter{height:10px;background:var(--blue2);border-radius:5px;overflow:hidden;margin-top:12px}.meter i{display:block;height:100%;background:var(--ok)}
+.own{display:flex;gap:10px;align-items:center;font-weight:700;margin-top:14px;min-height:44px;cursor:pointer}.own input{width:22px;height:22px;accent-color:var(--blue)}
+.cl{display:grid;gap:6px}.ci{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;font-weight:400;padding:12px 14px}
+.bx{flex:none;width:22px;height:22px;border:2px solid var(--blue);border-radius:6px;margin-top:1px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:14px}
+.ci.on{color:var(--mute)}.ci.on .bx{background:var(--ok);border-color:var(--ok)}.ci.on .bx::after{content:"\2713"}
+.how a{color:var(--blue)}
+.grow,.plantp{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:620px){.grow,.plantp{grid-template-columns:240px minmax(0,1fr);align-items:center}}
+.pl{background:light-dark(#e6f0fb,#132849);border-radius:14px;display:grid;place-items:center;padding:12px 10px 4px}.plant{width:100%;max-width:220px;height:auto;display:block}
+.gain{font-weight:900;font-size:26px;color:var(--ok);margin:0 0 6px}
+.th{background:light-dark(#fff3c4,#3a3214);border-radius:8px;padding:8px 12px}
+.legend .got{color:var(--ok);font-weight:700}
+.gc{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;background:var(--card);border-radius:12px;padding:12px 10px 8px;margin-top:10px}
+.gcol{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:130px;font-size:12px;color:var(--mute)}
+.gcol i{width:70%;max-width:26px;background:var(--ok);border-radius:4px 4px 0 0;min-height:2px}.gcol small{font-size:11px;margin-top:4px;white-space:nowrap}
+.why{display:inline-block;margin:10px 0 0;font-size:13px;font-weight:700;color:light-dark(#7a4b00,#ffd98a);background:light-dark(#fff3c4,#3a3214);border-radius:6px;padding:2px 8px}
+.why+.q{margin-top:10px}
+.cov{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:14px;margin:0 0 12px;color:var(--mute)}.cov b{color:var(--ink);font-size:16px}.cov em{font-style:normal}
+.vt{font-size:clamp(28px,5vw,38px)}.vs{margin:4px 0 14px}
+.kbd{font-size:13px;color:var(--mute);margin-top:12px}
+</style>
+<main class="wrap" id="view" aria-live="polite"></main>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
+.it{background:var(--card);border-radius:10px;padding:10px 12px;border-left:5px solid var(--blue);font-size:15px}
+.it.show{border-left-color:var(--red)}
+.it .bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px}.it .bar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+.cal{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-top:10px;max-width:520px}
+.cal i{aspect-ratio:1;border-radius:4px;background:var(--line)}.cal i.y{background:var(--ok)}.cal i.t{outline:2px solid var(--blue)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpis div{background:var(--card);border-radius:12px;padding:12px 16px}.kpis b{font-size:34px;font-weight:900;display:block;line-height:1.1;color:var(--blue)}
+h3{font-size:22px;margin:26px 0 4px}
+.how{margin-top:26px;color:var(--mute);font-size:15px}
+.legend{font-size:14px;color:var(--mute);margin:6px 0 0}
+.tl{background:var(--card);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:15px}
+.log{display:grid;gap:6px;margin-top:10px}
+.lr{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;background:var(--card);border-radius:10px;padding:8px 12px}
+.dt{font-size:14px;line-height:1.25}.dt small{display:block;color:var(--mute);font-size:13px}
+.b{position:relative;height:30px;background:var(--blue2);border-radius:6px;overflow:hidden}
+.b i{position:absolute;inset:0 auto 0 0;background:var(--ok);opacity:.35}.b.q i{background:var(--blue)}
+.b em{position:relative;font-style:normal;font-size:13px;font-weight:600;line-height:30px;padding-left:8px;white-space:nowrap}
+.no{grid-column:span 2;color:var(--mute);font-size:14px}
+@media(hover:none){.kbd{display:none}}
+@media(max-width:520px){header{padding-top:16px}header h1{font-size:30px}.lp{width:44px;height:44px;font-size:32px}.stats{gap:6px}.stat{padding:8px 10px}.stat b{font-size:24px}.stat span{font-size:12px}.stat input{font-size:12px}nav{justify-content:space-between;gap:0}nav a{padding:12px 7px;font-size:13.5px}.rate button{padding:8px 4px}.lr{grid-template-columns:6em minmax(0,1fr) minmax(0,1fr);padding:8px}.q{margin:12px 0}}
+footer{padding:20px 0 40px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+footer a{color:var(--blue)}
+</style>
+<footer class="wrap">Questions and answers are paraphrased from the DVSA's <a href="https://www.gov.uk/government/publications/car-show-me-tell-me-vehicle-safety-questions/car-show-me-tell-me-vehicle-safety-questions">car show me tell me guidance on GOV.UK</a>. <span id="sync">Progress is saved in this browser.</span></footer>
+
+<script>
+{
+const TELL=[
+{id:'t1',topic:'Brakes',q:"Tell me how you'd check that the brakes are working before starting a journey.",a:["The brakes should not feel spongy or slack.","Test them as you set off.","The car should not pull to one side."]},
+{id:'t2',topic:'Tyre pressures',q:"Tell me where you'd find the recommended tyre pressures for this car, and how they should be checked.",a:["Find the figures in the manufacturer's guide (the car handbook).","Use a reliable pressure gauge.","Check and adjust pressures when the tyres are cold.","Don't forget the spare tyre.","Remember to refit the valve caps."]},
+{id:'t3',topic:'Head restraint',q:"Tell me how you'd make sure the head restraint is correctly adjusted to give the best protection in a crash.",a:["Adjust it so the rigid part is at least as high as your eyes or the top of your ears.","Bring it as close to the back of your head as is comfortable."],tip:"Some head restraints can't be adjusted, so say so if that applies to your car."},
+{id:'t4',topic:'Tyre tread',q:"Tell me how you'd check the tyres have enough tread depth and are in a safe general condition.",a:["No cuts or bulges.","At least 1.6mm of tread depth across the central three-quarters of the tyre's width…","…and around the entire outer circumference."]},
+{id:'t5',topic:'Headlights & tail lights',q:"Tell me how you'd check that the headlights and tail lights are working.",a:["Switch on the lights (turn the ignition on if needed).","Walk round the car to check them."],tip:"You don't need to get out of the car, just explain it."},
+{id:'t6',topic:'ABS',q:"Tell me how you'd know if there was a problem with the anti-lock braking system.",a:["The ABS warning light on the dashboard comes on if there's a fault."]},
+{id:'t7',topic:'Indicators',q:"Tell me how you'd check the direction indicators are working.",a:["Switch on the indicators or the hazard warning lights (ignition on if needed).","Walk round the car to check them."],tip:"You don't need to get out of the car."},
+{id:'t8',topic:'Brake lights',q:"Tell me how you'd check the brake lights are working on this car.",a:["Press the brake pedal.","Check using reflections in windows or garage doors, or ask someone to help."]},
+{id:'t9',topic:'Power steering',q:"Tell me how you'd check the power-assisted steering is working before starting a journey.",a:["If the steering feels heavy, the system may not be working properly.","Option 1: apply gentle pressure to the steering wheel while starting the engine; you should feel a slight movement as the system starts working.","Option 2: turn the steering wheel just after moving off, which shows straight away if it's working."]},
+{id:'t10',topic:'Rear fog lights',q:"Tell me how you'd switch on the rear fog light(s) and explain when you'd use them.",a:["Switch on the dipped headlights first (ignition on if needed).","Then operate the fog light switch.","Check the fog light warning light is on.","Use them when visibility is seriously reduced, generally below 100 metres."],tip:"You don't need to get out of the car."},
+{id:'t11',topic:'Main beam',q:"Tell me how you switch your headlights from dipped to main beam, and how you'd know main beam is on.",a:["Operate the headlight switch or stalk (ignition or engine on if needed).","Check the blue main beam warning light on the dashboard is on."]},
+{id:'t12',topic:'Engine oil',bonnet:1,q:"Open the bonnet and tell me how you'd check the engine has enough oil.",a:["Point out the dipstick or oil level indicator.","Explain checking the oil level against the minimum and maximum markers."]},
+{id:'t13',topic:'Engine coolant',bonnet:1,q:"Open the bonnet and tell me how you'd check the engine has enough coolant.",a:["Point out the high and low level markings on the coolant header tank (or the radiator filler cap).","Explain how you'd top up to the correct level."],tip:"Only check it when the engine is cold."},
+{id:'t14',topic:'Brake fluid',bonnet:1,q:"Open the bonnet and tell me how you'd check you have a safe level of hydraulic brake fluid.",a:["Point out the brake fluid reservoir.","Check the level against the high and low markings."]}
+];
+const SHOW=[
+{id:'s1',topic:'Rear windscreen',q:"When it's safe to do so, show me how you wash and clean the rear windscreen.",a:["Operate the control to wash and wipe the rear windscreen."]},
+{id:'s2',topic:'Front windscreen',q:"When it's safe to do so, show me how you wash and clean the front windscreen.",a:["Operate the control to wash and wipe the front windscreen."]},
+{id:'s3',topic:'Dipped headlights',q:"When it's safe to do so, show me how you'd switch on your dipped headlights.",a:["Operate the headlight switch to dipped beam."],tip:"Find it by feel if you can, so your eyes stay on the road."},
+{id:'s4',topic:'Rear demister',q:"When it's safe to do so, show me how you'd set the rear demister.",a:["Operate the rear heated screen switch."]},
+{id:'s5',topic:'Horn',q:"When it's safe to do so, show me how you'd operate the horn.",a:["Press the horn."],tip:"Keep steering steady. The examiner will only ask when it's safe."},
+{id:'s6',topic:'Demist front windscreen',q:"When it's safe to do so, show me how you'd demist the front windscreen.",a:["Set all the relevant controls: fan, temperature, air direction and source, and the heated screen.","Aim to clear the windscreen and windows."],tip:"The engine needs to be running."},
+{id:'s7',topic:'Side window',q:"When it's safe to do so, show me how you'd open and close the side window.",a:["Operate the window control or handle to open, then close, the window."]}
+];
+const HINTS={
+t1:"Three things: how the pedal should feel, when you test it, and what the car shouldn't do.",
+t2:"Five points: where to find the figures, what to measure with, when to check, a tyre people forget, and something small to put back on.",
+t3:"Two things: how high it should be (think of parts of your face), and how close to your head.",
+t4:"Two parts: damage to look out for, then a legal minimum in mm and which part of the tyre it applies to.",
+t5:"Switch them on, then how would you see them from outside? Do you actually need to get out?",
+t6:"Look at the dashboard.",
+t7:"Two different switches can make them flash. After that it's the same as the lights question.",
+t8:"Press something, then how could you see the back of the car on your own? Or who could help?",
+t9:"Heavy steering is the warning sign. There are two ways to test it: one as you start the engine, one just after you move off.",
+t10:"Which lights must be on first? Then what do you check on the dashboard, and below what visibility distance would you use them?",
+t11:"A switch or stalk, then a coloured light on the dashboard. Which colour?",
+t12:"Something you pull out, and two markers on it.",
+t13:"Find the tank and its markings, then explain topping up. Should the engine be hot or cold?",
+t14:"Find the reservoir. It has markings, like the coolant tank.",
+s1:"In most cars it's on the wiper stalk, usually a push or a twist at the end.",
+s2:"In most cars it's the wiper stalk, usually pulled towards you.",
+s3:"In most cars it's on the light stalk or a dial by the steering wheel.",
+s4:"Look for a button with a rectangle symbol and wavy arrows.",
+s5:"In the middle of the steering wheel.",
+s6:"Four kinds of control: fan, temperature, air direction or source, and a heated-screen button.",
+s7:"Usually on the driver's door panel."
+};
+const CARDS=[...TELL.map(c=>({...c,type:'tell'})),...SHOW.map(c=>({...c,type:'show'}))];
+const QS=[
+{id:'q1',t:'t4',q:"What is the legal minimum tyre tread depth for a car?",c:"1.6mm",w:["1mm","2.5mm","3mm"],e:"At least 1.6mm, across the central three-quarters of the tread and all the way round."},
+{id:'q2',t:'t4',q:"Over which part of the tyre must the minimum tread depth be met?",c:"The central three-quarters of the width, around the whole circumference",w:["The outer edges only","The central half, at any one point","Anywhere on the tyre"],e:"Central three-quarters of the breadth, round the entire outer circumference."},
+{id:'q3',t:'t2',q:"When should tyre pressures be checked?",c:"When the tyres are cold",w:["Straight after a long drive","When the tyres are warm","Only before motorway journeys"],e:"Check and adjust when cold, using a reliable gauge. Include the spare and refit the valve caps."},
+{id:'q4',t:'t2',q:"Where do you find the recommended tyre pressures for the car?",c:"The manufacturer's guide (handbook)",w:["The maximum figure on the tyre sidewall","The MOT certificate","The V5C logbook"],e:"The manufacturer's guide gives the right pressures for that car."},
+{id:'q5',t:'t3',q:"How high should the rigid part of the head restraint be?",c:"At least as high as your eyes or the top of your ears",w:["Level with your neck","Level with your shoulders","As low as it will go"],e:"At least eye or top-of-ear height, and as close to the back of the head as is comfortable."},
+{id:'q6',t:'t6',q:"How would you know there's a fault with the anti-lock brakes (ABS)?",c:"The ABS warning light comes on",w:["The steering feels heavy","The brakes squeal","The horn sounds"],e:"A dashboard warning light shows an ABS fault."},
+{id:'q7',t:'t10',q:"Rear fog lights should generally be used when visibility drops below…",c:"100 metres",w:["50 metres","200 metres","500 metres"],e:"Use them when visibility is seriously reduced, generally under 100 metres."},
+{id:'q8',t:'t10',q:"What must be switched on before the rear fog lights will work?",c:"Dipped headlights",w:["Hazard lights","Main beam","Side lights only"],e:"Dipped headlights on first, then the fog light switch, then check the warning light."},
+{id:'q9',t:'t11',q:"How do you know main beam is on?",c:"The blue main beam warning light is lit",w:["A green arrow flashes","An orange light comes on","There's no indicator"],e:"Main beam has a blue warning light on the dashboard."},
+{id:'q10',t:'t12',q:"Which three 'tell me' questions need you to open the bonnet?",c:"Engine oil, coolant and brake fluid",w:["Engine oil, tyres and lights","Coolant, ABS and brakes","Brake fluid, power steering and indicators"],e:"Oil, coolant and hydraulic brake fluid all need the bonnet open."},
+{id:'q11',t:'t12',q:"How do you check the engine oil level?",c:"Use the dipstick and check against the min and max marks",w:["Look at the oil warning light only","Check the header tank markings","Unscrew the oil filler cap and look in"],e:"Find the dipstick (or oil level indicator) and check between minimum and maximum."},
+{id:'q12',t:'t13',q:"Where do you check the engine coolant level?",c:"The header tank high/low markings, or the radiator filler cap",w:["The dipstick","The washer bottle","The brake fluid reservoir"],e:"Header tank markings (or radiator cap), then explain how to top up. Engine cold."},
+{id:'q13',t:'t1',q:"How should the brakes feel when you test them as you set off?",c:"Not spongy or slack, and the car doesn't pull to one side",w:["Slightly spongy is normal","Firm, and pulling left is fine","They don't need testing"],e:"Not spongy or slack, and no pulling to one side."},
+{id:'q14',t:'t9',q:"What can suggest a fault with the power steering?",c:"The steering feels heavy",w:["The steering feels very light","The ABS light comes on","The horn is quiet"],e:"Heavy steering suggests the power steering isn't working properly."},
+{id:'q15',t:'t8',q:"How can you check your brake lights on your own?",c:"Use reflections in windows or garage doors",w:["Watch the dashboard","Press the horn at the same time","You can't check them alone"],e:"Use reflections, or ask someone to help."},
+{id:'q16',q:"When is the 'tell me' question asked?",c:"At the start, before you drive",w:["While you're driving","At the very end","During the independent drive only"],e:"'Tell me' comes at the start. 'Show me' comes while you're driving."},
+{id:'q17',q:"When is the 'show me' question asked?",c:"While you're driving, when it's safe",w:["Before you start driving","After you park at the end","In the waiting room"],e:"You demonstrate the task on the move."},
+{id:'q18',q:"What happens if you get one or both questions wrong?",c:"You get one driving fault (a minor)",w:["You fail straight away","You get one minor per wrong answer","Nothing at all"],e:"One or both wrong gives one driving fault in total."},
+{id:'q19',q:"When could the 'show me' question make you fail?",c:"If your driving becomes dangerous while you do it",w:["If you take more than 10 seconds","If you look at the control","If you use the wrong hand"],e:"Losing control or driving dangerously while answering is a serious fault."},
+{id:'q20',t:'s6',q:"To demist the front windscreen, which controls should you set?",c:"Fan, temperature, air direction/source and heated screen",w:["Just the rear demister","Wipers and washers","Air vents to the footwell"],e:"Set all the relevant controls to clear the screen. Engine running."},
+{id:'q21',t:'t5',q:"Do you need to get out of the car to answer the lights or indicators questions?",c:"No, you explain you'd walk round to check",w:["Yes, always","Only for the tail lights","Only if it's dark"],e:"Switch them on and say you'd walk round the car."},
+{id:'q22',t:'t4',q:"What should you look for on a tyre apart from tread depth?",c:"Cuts and bulges",w:["The brand name","Dirt on the wheel","The valve colour"],e:"No cuts or bulges, plus legal tread depth."}
+];
+const KEY='smtm-v1',IV=[0,1,2,4,8];
+const blank=()=>({box:{},seen:{},days:[],test:'2027-01-15',qs:{},log:{},miss:{},last:{},check:{},own:false,grow:{},qseen:{}});
+let st=blank();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')st={...st,...s}}catch(e){}
+const tot=L=>L?L.c[1]+L.q[1]:0;
+function merge(a,b){
+ const o=blank();o.test=b.test||a.test;o.days=[...new Set([...(a.days||[]),...(b.days||[])])].sort();
+ for(const s of[a,b]){
+  for(const id in s.seen||{}){const sd=s.seen[id],bx=(s.box||{})[id]||0;if(!o.seen[id]||sd>o.seen[id]||(sd===o.seen[id]&&bx>(o.box[id]||0))){o.seen[id]=sd;o.box[id]=bx;if((s.last||{})[id]!=null)o.last[id]=s.last[id]}}
+  for(const id in s.miss||{})o.miss[id]=Math.max(o.miss[id]||0,s.miss[id]);
+  for(const id in s.check||{})if(s.check[id])o.check[id]=true;
+  for(const id in s.qseen||{})if(!o.qseen[id]||s.qseen[id]>o.qseen[id])o.qseen[id]=s.qseen[id];
+  for(const d in s.grow||{})o.grow[d]=Math.max(o.grow[d]||0,s.grow[d]);
+  for(const id in s.qs||{}){const x=s.qs[id],y=o.qs[id];if(!y||x.r+x.w>y.r+y.w)o.qs[id]={...x}}
+  for(const d in s.log||{}){const x=s.log[d];if(tot(x)>=tot(o.log[d]))o.log[d]=JSON.parse(JSON.stringify(x))}
+ }
+ o.own=b.own!=null?b.own:!!a.own;
+ return o;
+}
+let ref=null,writing=false,pending=false,pt=0;
+function push(){if(!ref)return;if(writing){pending=true;return}writing=true;ref.set(JSON.parse(JSON.stringify(st))).catch(()=>{}).finally(()=>{writing=false;if(pending){pending=false;push()}})}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}clearTimeout(pt);pt=setTimeout(push,800)};
+const setSync=t=>{const el=document.getElementById('sync');if(el)el.textContent=t};
+(async()=>{try{
+ if(!window.claude||!claude.use)return;
+ const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;
+ const id=await user.id();if(!id)return;
+ const r=db.doc('data/users/'+id+'/progress');
+ const snap=await r.get();
+ if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;
+ if(snap.exists)st=merge(st,snap.data());
+ ref=r;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}push();
+ setSync('Progress is saved to your Claude account, so it syncs across your devices.');render();
+}catch(e){}})();
+function lg(){const t=today();if(!st.log)st.log={};return st.log[t]||(st.log[t]={c:[0,0],q:[0,0],s:0,mast:0})}
+let lastAct=0;
+function tick(){const n=Date.now(),L=lg();if(lastAct&&n-lastAct<180000)L.s=(L.s||0)+Math.round((n-lastAct)/1000);lastAct=n;return L}
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>ds(new Date());
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const box=id=>st.box[id]||0;
+const due=c=>!st.seen[c.id]||diff(st.seen[c.id],today())>=IV[box(c.id)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const prepQ=list=>list.map(q=>({...q,opts:shuf([q.c,...q.w])}));
+const $=id=>document.getElementById(id);
+const view=$('view');
+
+function streak(){const set=new Set(st.days);let d=new Date();if(!set.has(ds(d)))d.setDate(d.getDate()-1);let n=0;while(set.has(ds(d))){n++;d.setDate(d.getDate()-1)}return n}
+const mastered=()=>CARDS.filter(c=>box(c.id)>=3).length;
+function stats(){
+ $('tDate').value=st.test||'';
+ const left=st.test?diff(today(),st.test):null;
+ $('sDays').textContent=left==null?'–':left<0?'done':left;
+ $('sStreak').textContent=streak();
+ $('sMast').textContent=mastered()+'/'+CARDS.length;
+}
+$('tDate').addEventListener('change',e=>{st.test=e.target.value;save();stats()});
+
+function rate(c,v){
+ const b=box(c.id);st.box[c.id]=v===2?Math.min(4,b+1):v===0?0:b;st.seen[c.id]=today();if(!st.last)st.last={};if(!st.miss)st.miss={};st.last[c.id]=v;if(v===0)st.miss[c.id]=(st.miss[c.id]||0)+1;
+ const L=tick();L.c[1]++;if(v===2)L.c[0]++;L.mast=mastered();save();stats();
+}
+function qlog(q,ok){if(!st.qseen)st.qseen={};st.qseen[q.id]=today();const s=st.qs[q.id]||{r:0,w:0};ok?s.r++:s.w++;st.qs[q.id]=s;const L=tick();L.q[1]++;if(ok)L.q[0]++;L.mast=mastered();save()}
+const fmt=d=>pd(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const pct=a=>a[1]?Math.round(a[0]/a[1]*100):0;
+const mins=L=>Math.max(L.c[1]+L.q[1]?1:0,Math.round((L.s||0)/60));
+function todayLine(){const L=(st.log||{})[today()];return L&&tot(L)?`<p class="tl">Today so far: <b>${L.c[0]}/${L.c[1]}</b> cards got · quiz <b>${L.q[0]}/${L.q[1]}</b> · about <b>${mins(L)} min</b></p>`:''}
+function pickCards(n){
+ const t=today(),ago=c=>st.seen[c.id]?diff(st.seen[c.id],t):999,last=st.last||{},miss=st.miss||{};
+ const weak=c=>(last[c.id]===0?4:0)+Math.min(4,miss[c.id]||0)+(4-box(c.id))*1.5+(due(c)?2:0)+Math.random();
+ const out=[],why={},add=(c,w)=>{if(!out.includes(c)&&out.length<n){out.push(c);why[c.id]=w}};
+ for(const c of shuf(CARDS).sort((a,b)=>ago(b)-ago(a))){if(out.length>=3)break;const d=ago(c);if(d>=3)add(c,d>=999?'New card':`Not seen for ${d} days`)}
+ const wk=CARDS.filter(c=>!out.includes(c)).map(c=>({c,w:weak(c)})).sort((a,b)=>b.w-a.w).map(x=>x.c);
+ for(const c of wk)add(c,last[c.id]===0?'You missed this last time':(miss[c.id]>=2&&box(c.id)<3)?'One of your weak spots':!st.seen[c.id]?'New card':due(c)?'Due for review':'Extra practice');
+ if(!out.some(c=>c.type==='show')){const sc=wk.find(c=>c.type==='show'&&!out.includes(c));if(sc){delete why[out[out.length-1].id];out[out.length-1]=sc;why[sc.id]='Show me practice'}}
+ return{items:shuf(out),why};
+}
+function pickQs(n){
+ const t=today(),qs=st.qseen||{},ago=q=>qs[q.id]?diff(qs[q.id],t):999;
+ const wr=q=>{const x=st.qs[q.id];return x?(x.w+.5)/(x.r+x.w+1):.5};
+ const topic=q=>{const c=q.t&&CARDS.find(x=>x.id===q.t);return c?(4-box(c.id))/4+((st.last||{})[c.id]===0?.5:0):0};
+ const out=[],k=Math.max(1,Math.round(n/3));
+ for(const q of shuf(QS).sort((a,b)=>ago(b)-ago(a))){if(out.length>=k)break;if(ago(q)>=3)out.push(q)}
+ QS.filter(q=>!out.includes(q)).map(q=>({q,w:wr(q)*2+topic(q)+(ago(q)>=999?.6:0)-(ago(q)===0?1:0)+Math.random()*.6})).sort((a,b)=>b.w-a.w).forEach(({q})=>{if(out.length<n)out.push(q)});
+ return prepQ(shuf(out));
+}
+function covLine(){
+ const t=today(),c=CARDS.filter(x=>st.seen[x.id]&&diff(st.seen[x.id],t)<7).length,qs=st.qseen||{},q=QS.filter(x=>qs[x.id]&&diff(qs[x.id],t)<7).length;
+ return `<div class="cov"><span><b>${c}/${CARDS.length}</b> cards</span><span><b>${q}/${QS.length}</b> quiz questions</span><em>covered in the last 7 days</em></div>`;
+}
+
+const R={};
+function newToday(){R.today={phase:'cards',cr:{...pickCards(8),i:0,rev:false,got:0},qr:{items:pickQs(6),i:0,pick:null,score:0}}}
+const hardList=()=>CARDS.filter(c=>(st.last||{})[c.id]===0||(((st.miss||{})[c.id]||0)>=2&&box(c.id)<3));
+function newCards(f){const items=f==='hard'?hardList():f==='tell'?CARDS.filter(c=>c.type==='tell'):f==='show'?CARDS.filter(c=>c.type==='show'):f==='weak'?CARDS.filter(c=>box(c.id)<3):CARDS;R.cards={f,items:shuf(items),i:0,rev:false,got:0}}
+function newQuiz(){R.quiz={items:pickQs(10),i:0,pick:null,score:0}}
+function newMock(){R.mock={items:[shuf(CARDS.filter(c=>c.type==='tell'))[0],shuf(CARDS.filter(c=>c.type==='show'))[0]],i:0,rev:false,res:[]}}
+
+function lvl(c){const b=box(c.id);return `<div class="lvl">${[1,2,3,4].map(k=>`<i class="${b>=k?'f':''}"></i>`).join('')}<span>${b>=3?'Mastered':b?'Learning':'New'}</span></div>`}
+function flash(r,label){
+ const c=r.items[r.i];
+ return `<div class="fc ${c.type}"><div class="meta"><span class="chip">${c.type==='tell'?'Tell me':'Show me'}</span><span>${c.topic}${c.bonnet?' · bonnet open':''}${c.type==='show'?' · while driving':''}</span><span class="n">${label||(r.i+1)+' / '+r.items.length}</span></div>${r.why&&r.why[c.id]?`<p class="why">${r.why[c.id]}</p>`:''}
+ <p class="q">${c.q}</p>
+ ${r.rev?`<div class="ans"><h4>Model answer</h4><ul>${c.a.map(x=>`<li>${x}</li>`).join('')}</ul>${c.tip?`<p class="tip">${c.tip}</p>`:''}</div>
+ <div class="rate"><button data-act="rate" data-v="0" class="miss">Missed it</button><button data-act="rate" data-v="1">Nearly</button><button data-act="rate" data-v="2" class="got">Got it</button></div>`
+ :`<p class="hint">${c.type==='show'?"Picture yourself driving at 30mph. Where's the control? Do it without taking your eyes off the road.":"Say your answer out loud, as if the examiner just asked."}</p>
+ ${!label&&r.hint?`<div class="hbox"><b>Hint</b>${HINTS[c.id]}</div>`:''}
+ <div class="acts">${!label&&!r.hint?`<button class="hb" data-act="hint">Show hint</button>`:''}<button class="big" data-act="reveal">Show answer</button></div>`}
+ ${r.rev&&r.hint?`<p class="hn">You used a hint, so "Got it" counts as "Nearly" this time. The card stays at its level.</p>`:''}
+ ${lvl(c)}<p class="kbd">Keys: ${label?'':'H hint · '}Space to reveal · 1 missed · 2 nearly · 3 got it</p></div>`;
+}
+function quiz(r){
+ const q=r.items[r.i],p=r.pick;
+ return `<div class="qz"><div class="meta"><span class="chip">Quiz</span><span>Score ${r.score}</span><span class="n">${r.i+1} / ${r.items.length}</span></div><p class="q">${q.q}</p>
+ <div class="opts">${q.opts.map((o,k)=>`<button data-act="pick" data-k="${k}" class="${p==null?'':o===q.c?'right':k===p?'wrong':'dim'}" ${p!=null?'disabled':''}>${o}</button>`).join('')}</div>
+ ${p!=null?`<p class="ex">${q.e}</p><button class="big" data-act="next">${r.i+1<r.items.length?'Next question':'Finish'}</button>`:''}<p class="kbd">Keys: 1–4 to answer · Enter for next</p></div>`;
+}
+
+function render(){
+ backfill();
+ const v=route();
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+ let h='';
+ if(v==='today'){
+  const doneToday=st.days.includes(today());
+  if(!R.today&&doneToday){const p=totalPts(),si=stageI(p);h=`<div class="panel grow"><div class="pl">${plantSVG(p,false)}</div><div><h2>Today's session is done</h2><p>Your plant is a <b>${STAGES[si][1].toLowerCase()}</b> with ${p} growth points. ${streak()} day streak.</p><p>Come back tomorrow to keep it growing. Cards you found hard will come back first.</p><div class="row"><button class="big" data-act="again">Do an extra round</button></div></div></div>`}
+  else{
+   if(!R.today)newToday();
+   const t=R.today;
+   h=`<div class="steps"><span class="${t.phase==='cards'?'on':'done'}">1 · Flashcards (8)</span><span class="${t.phase==='quiz'?'on':t.phase==='done'?'done':''}">2 · Quick quiz (6)</span><span class="${t.phase==='done'?'on':''}">3 · Done</span></div>`;
+   if(t.phase==='cards')h+=flash(t.cr);
+   else if(t.phase==='quiz')h+=quiz(t.qr);
+   else{const e=t.earn,after=e.before+e.gain,si=stageI(after),nx=STAGES[si+1],up=stageI(e.before)<si;
+    h+=`<div class="panel grow"><div class="pl" id="plAnim">${plantSVG(anim?e.before:after,false)}</div><div><p class="gain">+${e.gain} growth</p><h2>${up?`New stage: ${STAGES[si][1]}!`:'Session complete'}</h2>
+    <p>${e.first?`Today's score <b>${Math.round(e.sc*100)}%</b> gave <b>${e.base}</b> growth${e.bonus?`, plus <b>${e.bonus}</b> streak bonus`:''}.`:e.gain?'Extra round bonus for scoring 70% or more.':'Extra rounds add +1 growth when you score 70% or more (up to 15 a day).'}</p>
+    <p>Flashcards <b>${t.cr.got}/${t.cr.items.length}</b> · Quiz <b>${t.qr.score}/${t.qr.items.length}</b> · Streak <b>${streak()} day${streak()===1?'':'s'}</b></p>
+    ${nx?`<div class="meter"><i style="width:${Math.round((after-STAGES[si][0])/(nx[0]-STAGES[si][0])*100)}%"></i></div><p class="legend">${STAGES[si][1]} · ${nx[0]-after} more to ${nx[1]}</p>`:'<p class="legend">Full bloom! Keep it healthy until test day.</p>'}
+    <div class="row"><button data-act="again">Extra round</button><button onclick="location.hash='progress'">See my growth</button></div></div></div>`}
+  }
+  h=todayLine()+covLine()+h;
+  h+=`<div class="how"><b>How it works:</b> each day you get 8 flashcards and 6 quiz questions. Most are your weak spots: cards you missed, keep missing or haven't mastered, and quiz questions you get wrong or that test those same topics. Up to a third of each set goes to anything you haven't seen for 3 days or more, so the whole syllabus keeps coming round, roughly every 3 days. Cards you know well come back less often: after 1, 2, 4, then 8 days. The label on each card says why it was picked. Reach "Mastered" on all 21 cards before your test.<br><br><b>Your plant:</b> each finished daily session earns 2–12 growth points depending on your score, plus up to 3 extra for a streak (3+ days +1, 6+ +2, 9+ +3). Extra rounds add +1 if you score 70% or more. Skip a day and it gets thirsty, but it never shrinks.</div>`;
+ }
+ if(v==='cards'){
+  if(!R.cards)newCards('all');const r=R.cards;
+  h=`<div class="filters">${[['all','All 21'],['hard',`Hard cards (${hardList().length})`],['tell','Tell me (14)'],['show','Show me (7)'],['weak','Not yet mastered']].map(([k,l])=>`<button data-act="filter" data-f="${k}" class="${r.f===k?'on':''}">${l}</button>`).join('')}</div>`;
+  h+=!r.items.length?`<div class="panel"><h2>Nothing here</h2><p>${r.f==='hard'?"No hard cards right now. Any card you mark \"Missed it\", or keep missing, lands here.":'Every card is mastered. Nice work.'}</p></div>`:r.i<r.items.length?flash(r):`<div class="panel done"><h2>Deck finished</h2><p>Got it: <b>${r.got}/${r.items.length}</b></p><div class="row"><button class="big" data-act="filter" data-f="${r.f}">Shuffle and go again</button></div></div>`;
+ }
+ if(v==='quiz'){
+  if(!R.quiz)newQuiz();const r=R.quiz;
+  h=r.i<r.items.length?quiz(r):`<div class="panel done"><h2>${r.score}/${r.items.length}</h2><p>${r.score>=9?'Excellent. Test ready on the facts.':r.score>=7?'Good. The ones you missed will come up more often.':'Keep going. Missed questions are weighted to come back.'}</p><div class="row"><button class="big" data-act="newquiz">New 10-question quiz</button></div></div>`;
+ }
+ if(v==='mock'){
+  if(!R.mock)newMock();const r=R.mock;
+  if(r.i<2){h=`<div class="steps"><span class="${r.i===0?'on':'done'}">Start of test · Tell me</span><span class="${r.i===1?'on':''}">On the drive · Show me</span></div>`+flash(r,r.i===0?'Examiner, before you drive':'Examiner, on the move')}
+  else{const wrong=r.res.filter(x=>x<2).length;h=`<div class="panel done"><h2>${wrong?'1 driving fault':'No faults'}</h2><p>${wrong?'In the real test, getting one or both wrong adds one minor. Not a fail, but worth fixing.':'Both answered correctly. That\'s exactly what you want on the day.'}</p><p>Tell me: <b>${r.items[0].topic}</b> · ${r.res[0]===2?'correct':'needs work'}<br>Show me: <b>${r.items[1].topic}</b> · ${r.res[1]===2?'correct':'needs work'}</p><div class="row"><button class="big" data-act="newmock">Another mock</button></div></div>`}
+  h+=`<div class="how">Mirrors the real test: one random 'tell me' before you drive, then one 'show me' while driving. Only mark "Got it" if you'd have said everything in the model answer.</div>`;
+ }
+ if(v==='progress'){
+  const qt=Object.values(st.qs).reduce((a,s)=>[a[0]+s.r,a[1]+s.r+s.w],[0,0]);
+  const cal=[];for(let k=27;k>=0;k--){const d=new Date();d.setDate(d.getDate()-k);const s=ds(d);cal.push(`<i class="${st.days.includes(s)?'y':''} ${k===0?'t':''}" title="${s}"></i>`)}
+  h=`<h2 class="vt">My growth</h2><p class="legend vs">Your plant grows with every daily session. All your stats are below it.</p>`+plantPanel()+`<h3>Overall stats</h3><div class="kpis"><div><b>${mastered()}/${CARDS.length}</b>cards mastered</div><div><b>${streak()}</b>day streak</div><div><b>${qt[1]?Math.round(qt[0]/qt[1]*100)+'%':'–'}</b>quiz accuracy</div><div><b>${st.days.length}</b>sessions done</div></div>
+  <h3>Last 4 weeks</h3><div class="cal">${cal.join('')}</div><p class="legend">Green = daily session completed. Outlined = today.</p>
+  <h3>Daily log</h3>${logHTML()}
+  <h3>Every card</h3><div class="grid">${CARDS.map(c=>`<div class="it ${c.type}"><b>${c.type==='tell'?'Tell':'Show'}:</b> ${c.topic}<div class="bar"><i style="width:${box(c.id)*25}%"></i></div></div>`).join('')}</div>
+  <div class="row"><button data-act="reset" id="rst">Reset all progress</button></div>`;
+ }
+ if(v==='day')h=dayHTML();
+ if(v!=='today'&&!st.days.includes(today())){const l=st.test?diff(today(),st.test):null;h=`<a class="nudge" href="#today">Today's session isn't done yet${l>0?` · ${l} days to your test`:''}. <b>Start now</b></a>`+h}
+ view.innerHTML=h;stats();runAnim();
+ const on=document.querySelector('nav a.on'),nv=$('nav');if(on&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=Math.max(0,on.offsetLeft-nv.clientWidth/2+on.offsetWidth/2);
+}
+const CHECK=[
+ {g:'Bring with you',items:[
+  ['lic','Your UK driving licence (photocard). No photocard? Bring a valid passport and your paper licence.'],
+  ['theory','Your theory test pass certificate, if you have it.'],
+  ['glasses',"Glasses or contact lenses if you need them. The test starts with an eyesight check: reading a number plate from 20 metres."],
+  ['car',"A car: your instructor's, or your own if it meets the rules below."]]},
+ {g:'On the day',items:[
+  ['early','Arrive at the test centre at least 5 minutes before your appointment.'],
+  ['warm','Run through your Hard cards once in the morning.'],
+  ['controls','In the test car, touch each show me control: front and rear washers and wipers, dipped headlights, rear demister, horn, demister settings and windows.'],
+  ['bonnet','Know how to open the bonnet, and where the dipstick, coolant tank and brake fluid reservoir are.']]},
+ {g:'Only if you use your own car',own:1,items:[
+  ['tax',"Taxed, insured for a driving test (check with your insurer), and an MOT if it's over 3 years old."],
+  ['lights','No warning lights showing safety issues, such as the airbag light.'],
+  ['tyres','No tyre damage, legal tread on every tyre, and no space-saver spare fitted.'],
+  ['mirror','An extra interior rear-view mirror for the examiner.'],
+  ['seat','A working passenger seatbelt and a proper passenger head restraint (not a slip-on one).'],
+  ['plates','L-plates on the front and back (L or D in Wales).'],
+  ['speedo','An mph speedometer, and the car can reach at least 62mph.'],
+  ['tidy','Tidy and smoke-free: clear rubbish from the dashboard, footwells, door pockets, cup holders and seats.'],
+  ['cam',"Any dashcam faces outside only and doesn't record sound inside."],
+  ['recall',"Check the car isn't under an unfixed safety recall (airbag recalls especially)."]]}
+];
+function dayHTML(){
+ const ck=st.check||{},secs=CHECK.filter(x=>!x.own||st.own),all=secs.flatMap(x=>x.items),n=all.filter(([id])=>ck[id]).length;
+ return `<div class="panel"><h2>Test day checklist</h2><p>If you forget the right things, or the car doesn't meet the rules, your test is cancelled and you lose the fee.</p>
+ <div class="meter"><i style="width:${all.length?Math.round(n/all.length*100):0}%"></i></div><p class="legend">${n} of ${all.length} ticked</p>
+ <label class="own"><input type="checkbox" data-act="own" ${st.own?'checked':''}> I'm using my own car, not my instructor's</label>
+ ${secs.map(x=>`<h3>${x.g}</h3><div class="cl">${x.items.map(([id,t])=>`<button class="ci ${ck[id]?'on':''}" data-act="tick" data-id="${id}" aria-pressed="${!!ck[id]}"><span class="bx"></span><span>${t}</span></button>`).join('')}</div>`).join('')}
+ <div class="row"><button data-act="clearticks">Untick everything</button></div></div>
+ <p class="how">Based on GOV.UK's <a href="https://www.gov.uk/driving-test/what-to-take">what to take to your test</a> and <a href="https://www.gov.uk/practical-driving-test-for-cars/rules-for-cars-used-for-driving-tests">rules for your own car</a> pages. Check them again in the week of your test.</p>`;
+}
+const STAGES=[[0,'Seed'],[5,'Sprout'],[15,'Seedling'],[35,'Young plant'],[60,'Leafy plant'],[100,'Budding'],[150,'Flowering'],[220,'Full bloom']];
+const stageI=p=>{let i=0;STAGES.forEach((x,k)=>{if(p>=x[0])i=k});return i};
+const totalPts=()=>Object.values(st.grow||{}).reduce((a,b)=>a+b,0);
+function backfill(){if(!st.grow)st.grow={};for(const d of st.days||[])if(!st.grow[d]){const L=(st.log||{})[d];const sc=L&&tot(L)?((L.c[1]?L.c[0]/L.c[1]:0)+(L.q[1]?L.q[0]/L.q[1]:0))/((L.c[1]?1:0)+(L.q[1]?1:0)):.5;st.grow[d]=2+Math.round(10*sc)}}
+function thirsty(){const g=st.grow||{},d=Object.keys(g).filter(k=>g[k]>0).sort();return d.length?diff(d[d.length-1],today())>=2:false}
+function earn(t){
+ const sc=((t.cr.items.length?t.cr.got/t.cr.items.length:0)+(t.qr.items.length?t.qr.score/t.qr.items.length:0))/2;
+ if(!st.grow)st.grow={};const d=today(),had=st.grow[d]||0,before=totalPts();
+ let base,bonus=0;
+ if(!had){base=2+Math.round(10*sc);bonus=Math.min(3,Math.floor(streak()/3))}else base=sc>=.7?1:0;
+ const gain=Math.max(0,Math.min(15-had,base+bonus));st.grow[d]=had+gain;save();
+ t.earn={sc,base,bonus,gain,before,first:!had};anim={from:before,to:before+gain};
+}
+let anim=null;
+function runAnim(){if(!anim)return;const el=$('plAnim'),a=anim;anim=null;if(!el)return;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||a.from===a.to){el.innerHTML=plantSVG(a.to,false);return}
+ const t0=performance.now(),D=1800;const step=now=>{const k=Math.min(1,(now-t0)/D),e=1-(1-k)**3;if(!el.isConnected)return;el.innerHTML=plantSVG(a.from+(a.to-a.from)*e,false);if(k<1)requestAnimationFrame(step)};
+ setTimeout(()=>requestAnimationFrame(step),350)}
+function plantSVG(p,th){
+ const f=Math.min(1,p/220),B=181,lg=th?'#8f9a5a':'#2f8f46',lg2=th?'#a9b07a':'#4cb862',pet=th?'#b9737a':'#d4202c';
+ let o=`<svg viewBox="0 0 200 250" class="plant" role="img" aria-label="Plant: ${STAGES[stageI(p)][1]}"><ellipse cx="100" cy="243" rx="54" ry="6" fill="#0b1b3a22"/>`;
+ const leaf=(x,y,L,a)=>`<path d="M0 0C${L*.3} ${-L*.38} ${L*.75} ${-L*.32} ${L} 0C${L*.75} ${L*.32} ${L*.3} ${L*.38} 0 0Z" fill="${lg2}" stroke="${lg}" stroke-width="1.5" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a})"/><path d="M0 0L${L*.85} 0" stroke="${lg}" stroke-width="1" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a})"/>`;
+ const flower=(x,y,r)=>{let q='';for(let i=0;i<5;i++){const an=i*72*Math.PI/180;q+=`<circle cx="${(x+Math.cos(an)*r).toFixed(1)}" cy="${(y+Math.sin(an)*r).toFixed(1)}" r="${r*.85}" fill="${pet}"/>`}return q+`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r*.6}" fill="#ffd23f"/>`};
+ if(p<5){o+=`<ellipse cx="100" cy="${B-2}" rx="8" ry="5.5" fill="#8a5a2b"/>`;if(p>0){const s=4+p*2;o+=`<path d="M100 ${B-4}Q101 ${B-4-s/2} 100 ${B-4-s}" stroke="${lg}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`+leaf(100,B-4-s,4+p,-35)+leaf(100,B-4-s,4+p,215)}}
+ else{
+  const h=22+126*Math.min(1,p/200),sw=th?16:7,x0=100,y0=B,x1=100-sw,y1=B-h*.4,x2=100+sw,y2=B-h*.72,x3=100+(th?14:0),y3=B-h;
+  const bz=(t,a,b,c,d)=>(1-t)**3*a+3*(1-t)**2*t*b+3*(1-t)*t*t*c+t**3*d;
+  o+=`<path d="M${x0} ${y0}C${x1} ${y1} ${x2} ${y2} ${x3} ${y3}" stroke="${lg}" stroke-width="${(3+f*4).toFixed(1)}" fill="none" stroke-linecap="round"/>`;
+  const n=Math.min(12,Math.floor(p/10)+2);
+  for(let i=0;i<n;i++){const t=(i+.8)/(n+.6),x=bz(t,x0,x1,x2,x3),y=bz(t,y0,y1,y2,y3),sd=i%2?1:-1,L=(14+26*f)*(1-t*.4);o+=leaf(x,y,L,sd>0?(th?35:-28):(th?145:208))}
+  if(p>=150){const k=Math.min(5,1+Math.floor((p-150)/18)),ts=[1,.84,.7,.58,.47];for(let i=0;i<k;i++){const t=ts[i],x=bz(t,x0,x1,x2,x3)+(i?(i%2?22:-22):0),y=bz(t,y0,y1,y2,y3)-(i?6:4);if(i)o+=`<path d="M${bz(t,x0,x1,x2,x3).toFixed(1)} ${bz(t,y0,y1,y2,y3).toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}" stroke="${lg}" stroke-width="2.5"/>`;o+=flower(x,y,i?6+3*f:8+4*f)}}
+  else if(p>=100){const r=4+(p-100)/12;o+=`<ellipse cx="${x3}" cy="${y3-r}" rx="${(r*.75).toFixed(1)}" ry="${r.toFixed(1)}" fill="${pet}"/><path d="M${x3-r*.8} ${y3}Q${x3} ${y3-r*1.1} ${x3+r*.8} ${y3}Z" fill="${lg}"/>`}
+ }
+ o+=`<path d="M60 186H140L132 240H68Z" fill="#c8643b"/><rect x="54" y="176" width="92" height="15" rx="3" fill="#b4542f"/><path d="M64 198H136" stroke="#a84a28" stroke-width="2" opacity=".5"/></svg>`;
+ return o;
+}
+function plantPanel(){
+ const p=totalPts(),si=stageI(p),nx=STAGES[si+1],th=thirsty(),g=st.grow||{},vals=Object.keys(g).sort().slice(-7).map(k=>g[k]).filter(v=>v>0);
+ const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0,left=st.test?diff(today(),st.test):0;
+ const pred=avg&&left>0?`<p>At your recent pace (about ${Math.round(avg)} a day), your plant will be <b>${STAGES[stageI(p+avg*left)][1].toLowerCase()}</b> by test day.</p>`:'';
+ return `<div class="panel plantp"><div class="pl">${plantSVG(p,th)}</div><div><h2>${STAGES[si][1]}</h2><p class="gain">${p} growth points</p>
+ ${nx?`<div class="meter"><i style="width:${Math.round((p-STAGES[si][0])/(nx[0]-STAGES[si][0])*100)}%"></i></div><p class="legend">${nx[0]-p} more to ${nx[1]}</p>`:'<p class="legend">Fully grown!</p>'}
+ ${th?`<p class="th">Your plant is thirsty. Finish today's session to perk it up.</p>`:''}${pred}
+ <p class="legend">Stages: ${STAGES.map(x=>`<span class="${x[0]<=p?'got':''}">${x[1]}</span>`).join(' → ')}</p></div></div>
+ <h3>Growth per day</h3>${growChart()}`;
+}
+function growChart(){const days=[];for(let k=13;k>=0;k--){const d=new Date();d.setDate(d.getDate()-k);days.push(ds(d))}
+ return `<div class="gc">${days.map(d=>{const v=(st.grow||{})[d]||0;return `<div class="gcol"><span>${v||''}</span><i style="height:${Math.round(v/15*90)}px"></i><small${d===today()?' style="font-weight:900;color:var(--ink)"':''}>${pd(d).toLocaleDateString('en-GB',{weekday:'narrow'})}</small></div>`}).join('')}</div><p class="legend">Growth points earned each day over the last 2 weeks (max 15).</p>`}
+function logHTML(){
+ const log=st.log||{},days=[];for(let k=0;k<14;k++){const d=new Date();d.setDate(d.getDate()-k);days.push(ds(d))}
+ const first=Object.keys(log).filter(d=>tot(log[d])).sort()[0];
+ if(!first)return `<p class="legend">Your daily log starts after your first flashcard or quiz question.</p>`;
+ return `<div class="log">${days.filter(d=>d>=first).map(d=>{const L=log[d];return `<div class="lr"><span class="dt"><b>${d===today()?'Today':fmt(d)}</b>${L&&tot(L)?`<small>${mins(L)} min${st.days.includes(d)?' · session done':''}</small>`:''}</span>${L&&tot(L)?`<span class="b"><i style="width:${pct(L.c)}%"></i><em>Cards ${L.c[0]}/${L.c[1]}</em></span><span class="b q"><i style="width:${pct(L.q)}%"></i><em>Quiz ${L.q[0]}/${L.q[1]}</em></span>`:`<span class="no">No practice</span>`}</div>`}).join('')}</div><p class="legend">Bars show how much you got right each day. Mastered cards on your latest day: <b>${mastered()}/${CARDS.length}</b>.</p>`;
+}
+function route(){const h=location.hash.slice(1);return['today','cards','quiz','mock','progress','day'].includes(h)?h:'today'}
+function cur(){const v=route();if(v==='today'&&R.today)return R.today.phase==='cards'?{r:R.today.cr,k:'f'}:R.today.phase==='quiz'?{r:R.today.qr,k:'q'}:{};if(v==='cards')return{r:R.cards,k:'f'};if(v==='quiz')return{r:R.quiz,k:'q'};if(v==='mock')return{r:R.mock,k:'f'};return{}}
+function advance(){
+ const v=route();
+ if(v==='today'){const t=R.today;if(t.phase==='cards'&&t.cr.i>=t.cr.items.length)t.phase='quiz';else if(t.phase==='quiz'&&t.qr.i>=t.qr.items.length){t.phase='done';if(!st.days.includes(today()))st.days.push(today());earn(t)}}
+}
+let armed=false;
+function act(a,el){
+ const{r,k}=cur();
+ if(a==='hint'&&r&&k==='f'&&!r.rev&&!r.res){r.hint=true}
+ else if(a==='reveal'&&r&&k==='f'&&!r.rev){r.rev=true}
+ else if(a==='rate'&&r&&r.rev){const v=+el.dataset.v,c=r.items[r.i];rate(c,r.hint&&v===2?1:v);if(v===2)r.got=(r.got||0)+1;if(r.res)r.res.push(v);r.i++;r.rev=false;r.hint=false;advance()}
+ else if(a==='pick'&&r&&r.pick==null){r.pick=+el.dataset.k;const q=r.items[r.i],ok=q.opts[r.pick]===q.c;if(ok)r.score++;qlog(q,ok)}
+ else if(a==='next'&&r&&r.pick!=null){r.i++;r.pick=null;advance()}
+ else if(a==='again')newToday();
+ else if(a==='tick'){if(!st.check)st.check={};const id=el.dataset.id;st.check[id]=!st.check[id];save()}
+ else if(a==='own'){st.own=!st.own;save()}
+ else if(a==='clearticks'){st.check={};save()}
+ else if(a==='filter')newCards(el.dataset.f);
+ else if(a==='newquiz')newQuiz();
+ else if(a==='newmock')newMock();
+ else if(a==='reset'){if(!armed){armed=true;el.textContent='Tap again to confirm reset';setTimeout(()=>{armed=false;const b=$('rst');if(b)b.textContent='Reset all progress'},4000);return}armed=false;st={...blank(),test:st.test};save();for(const x in R)delete R[x]}
+ else return;
+ render();
+}
+view.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act(b.dataset.act,b)});
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input')||e.metaKey||e.ctrlKey)return;
+ const{r,k}=cur();if(!r)return;
+ if(k==='f'){if((e.key==='h'||e.key==='H')&&!r.rev)act('hint');else if(e.key===' '&&!r.rev){e.preventDefault();act('reveal')}else if(r.rev&&'123'.includes(e.key)&&e.key.length===1)act('rate',{dataset:{v:String(+e.key-1)}})}
+ if(k==='q'){if(r.pick==null&&'1234'.includes(e.key)&&e.key.length===1&&+e.key<=r.items[r.i].opts.length)act('pick',{dataset:{k:String(+e.key-1)}});else if(r.pick!=null&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act('next')}}
+});
+addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>
